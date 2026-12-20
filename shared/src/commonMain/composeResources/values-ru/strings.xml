@@ -3,10 +3,18 @@
     <string name="app_name">Нобелевская премия</string>
     <string name="laureates_list_title">Лауреаты</string>
     <string name="back">Назад</string>
+    <string name="back_arrow">←</string>
     <string name="birth_date_label">Дата рождения</string>
     <string name="birth_place_label">Место рождения</string>
     <string name="gender_label">Пол</string>
     <string name="prizes_title">Премии</string>
     <string name="laureate_not_found">Лауреат не найден</string>
     <string name="switch_theme">Сменить тему</string>
+    <string name="search_hint">Поиск по имени</string>
+    <string name="nothing_found">Ничего не найдено</string>
+    <string name="clear_filter">Сбросить фильтр</string>
+    <string name="filter_active">Фильтр: %1$s, %2$s</string>
+    <string name="other_laureates_same_prize">Другие лауреаты этой премии</string>
+    <string name="theme_light">☀ Светлая</string>
+    <string name="theme_dark">🌙 Тёмная</string>
 </resources>
