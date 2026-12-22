@@ -9,7 +9,6 @@
     <string name="gender_label">Gender</string>
     <string name="prizes_title">Prizes</string>
     <string name="laureate_not_found">Laureate not found</string>
-    <string name="switch_theme">Switch theme</string>
     <string name="search_hint">Search by name</string>
     <string name="nothing_found">Nothing found</string>
     <string name="clear_filter">Clear filter</string>
@@ -17,4 +16,6 @@
     <string name="other_laureates_same_prize">Other laureates of this prize</string>
     <string name="theme_light">☀ Light</string>
     <string name="theme_dark">🌙 Dark</string>
+    <string name="retry">Retry</string>
+    <string name="load_error">Failed to load data</string>
 </resources>

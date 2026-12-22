@@ -9,7 +9,6 @@
     <string name="gender_label">Пол</string>
     <string name="prizes_title">Премии</string>
     <string name="laureate_not_found">Лауреат не найден</string>
-    <string name="switch_theme">Сменить тему</string>
     <string name="search_hint">Поиск по имени</string>
     <string name="nothing_found">Ничего не найдено</string>
     <string name="clear_filter">Сбросить фильтр</string>
@@ -17,4 +16,6 @@
     <string name="other_laureates_same_prize">Другие лауреаты этой премии</string>
     <string name="theme_light">☀ Светлая</string>
     <string name="theme_dark">🌙 Тёмная</string>
+    <string name="retry">Повторить</string>
+    <string name="load_error">Ошибка загрузки данных</string>
 </resources>

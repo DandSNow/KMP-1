@@ -17,7 +17,9 @@ import nobelprizeapp.shared.generated.resources.Res
 import nobelprizeapp.shared.generated.resources.clear_filter
 import nobelprizeapp.shared.generated.resources.filter_active
 import nobelprizeapp.shared.generated.resources.laureates_list_title
+import nobelprizeapp.shared.generated.resources.load_error
 import nobelprizeapp.shared.generated.resources.nothing_found
+import nobelprizeapp.shared.generated.resources.retry
 import nobelprizeapp.shared.generated.resources.search_hint
 import org.jetbrains.compose.resources.stringResource
 
@@ -46,6 +48,7 @@ fun LaureateListScreen(
                 label = { Text(stringResource(Res.string.search_hint)) },
                 singleLine = true
             )
+
             if (state.hasActiveFilter) {
                 Row(
                     modifier = Modifier
@@ -68,28 +71,55 @@ fun LaureateListScreen(
                 }
             }
 
-            if (state.isNothingFound) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(stringResource(Res.string.nothing_found))
+            when {
+                state.isLoading && state.allLaureates.isEmpty() -> {
+                    Box(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    contentPadding = PaddingValues(vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(state.laureates, key = { it.id }) { laureate ->
-                        LaureateCard(
-                            laureate = laureate,
-                            onClick = { onIntent(NobelPrizeIntent.SelectLaureate(laureate.id)) }
-                        )
+
+                state.errorMessage != null && state.allLaureates.isEmpty() -> {
+                    Box(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = stringResource(Res.string.load_error),
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Button(onClick = { onIntent(NobelPrizeIntent.Retry) }) {
+                                Text(stringResource(Res.string.retry))
+                            }
+                        }
+                    }
+                }
+
+                state.isNothingFound -> {
+                    Box(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(stringResource(Res.string.nothing_found))
+                    }
+                }
+
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentPadding = PaddingValues(vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(state.laureates, key = { it.id }) { laureate ->
+                            LaureateCard(
+                                laureate = laureate,
+                                onClick = { onIntent(NobelPrizeIntent.SelectLaureate(laureate.id)) }
+                            )
+                        }
                     }
                 }
             }
@@ -115,7 +145,7 @@ fun LaureateCard(laureate: Laureate, onClick: () -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = laureate.knownName.first().toString(),
+                    text = laureate.knownName.firstOrNull()?.toString() ?: "?",
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
