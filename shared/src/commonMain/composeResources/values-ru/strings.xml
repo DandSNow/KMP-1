@@ -18,4 +18,5 @@
     <string name="theme_dark">🌙 Тёмная</string>
     <string name="retry">Повторить</string>
     <string name="load_error">Ошибка загрузки данных</string>
+    <string name="select_laureate_hint">Выберите лауреата</string>
 </resources>

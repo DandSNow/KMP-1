@@ -3,6 +3,7 @@ package com.example.nobelprizeapp.ui.screen
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.nobelprizeapp.data.storage.AppPreferences
 import com.example.nobelprizeapp.domain.NobelPrizeRepository
 import com.example.nobelprizeapp.domain.model.Laureate
 import kotlinx.coroutines.CancellationException
@@ -14,10 +15,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class NobelPrizeViewModel(
-    private val repository: NobelPrizeRepository
+    private val repository: NobelPrizeRepository,
+    private val preferences: AppPreferences
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(NobelPrizeState())
+    private val _state = MutableStateFlow(
+        NobelPrizeState(favoriteIds = preferences.favoriteIds)
+    )
     val state: StateFlow<NobelPrizeState> = _state.asStateFlow()
 
     private var detailJob: Job? = null
@@ -56,7 +60,7 @@ class NobelPrizeViewModel(
         _state.update {
             it.copy(
                 selectedLaureateId = id,
-                selectedLaureate = null,
+                selectedLaureate = it.allLaureates.firstOrNull { l -> l.id == id },
                 isDetailLoading = true,
                 detailError = null
             )
@@ -118,6 +122,25 @@ class NobelPrizeViewModel(
             NobelPrizeIntent.Retry -> loadLaureates()
 
             NobelPrizeIntent.RetryDetail -> retryDetail()
+
+            is NobelPrizeIntent.ToggleFavorite -> {
+                val current = _state.value.favoriteIds
+                val updated = if (intent.id in current) current - intent.id else current + intent.id
+                preferences.favoriteIds = updated
+                _state.update { it.copy(favoriteIds = updated) }
+            }
+
+            NobelPrizeIntent.ClearSelection -> {
+                detailJob?.cancel()
+                _state.update {
+                    it.copy(
+                        selectedLaureateId = null,
+                        selectedLaureate = null,
+                        isDetailLoading = false,
+                        detailError = null
+                    )
+                }
+            }
         }
     }
 }
@@ -134,7 +157,8 @@ data class NobelPrizeState(
     val selectedLaureateId: String? = null,
     val selectedLaureate: Laureate? = null,
     val isDetailLoading: Boolean = false,
-    val detailError: String? = null
+    val detailError: String? = null,
+    val favoriteIds: Set<String> = emptySet()
 ) {
     val laureates: List<Laureate>
         get() = allLaureates.filter { laureate ->
@@ -175,4 +199,6 @@ sealed interface NobelPrizeIntent {
     data object ClearPrizeFilter : NobelPrizeIntent
     data object Retry : NobelPrizeIntent
     data object RetryDetail : NobelPrizeIntent
+    data class ToggleFavorite(val id: String) : NobelPrizeIntent
+    data object ClearSelection : NobelPrizeIntent
 }

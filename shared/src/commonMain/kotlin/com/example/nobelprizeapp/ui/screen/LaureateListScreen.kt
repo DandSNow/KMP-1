@@ -117,7 +117,12 @@ fun LaureateListScreen(
                         items(state.laureates, key = { it.id }) { laureate ->
                             LaureateCard(
                                 laureate = laureate,
-                                onClick = { onIntent(NobelPrizeIntent.SelectLaureate(laureate.id)) }
+                                isFavorite = laureate.id in state.favoriteIds,
+                                isSelected = laureate.id == state.selectedLaureateId,
+                                onClick = { onIntent(NobelPrizeIntent.SelectLaureate(laureate.id)) },
+                                onToggleFavorite = {
+                                    onIntent(NobelPrizeIntent.ToggleFavorite(laureate.id))
+                                }
                             )
                         }
                     }
@@ -128,10 +133,21 @@ fun LaureateListScreen(
 }
 
 @Composable
-fun LaureateCard(laureate: Laureate, onClick: () -> Unit) {
+fun LaureateCard(
+    laureate: Laureate,
+    isFavorite: Boolean,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    onToggleFavorite: () -> Unit
+) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable { onClick() },
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        colors = if (isSelected) {
+            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+        } else {
+            CardDefaults.cardColors()
+        }
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -151,7 +167,7 @@ fun LaureateCard(laureate: Laureate, onClick: () -> Unit) {
                 )
             }
             Spacer(modifier = Modifier.width(16.dp))
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(text = laureate.knownName, style = MaterialTheme.typography.titleMedium)
                 Text(
                     text = laureate.nobelPrizes.firstOrNull()?.category ?: "",
@@ -161,6 +177,12 @@ fun LaureateCard(laureate: Laureate, onClick: () -> Unit) {
                 Text(
                     text = laureate.nobelPrizes.firstOrNull()?.awardYear ?: "",
                     style = MaterialTheme.typography.bodySmall
+                )
+            }
+            IconButton(onClick = onToggleFavorite) {
+                Text(
+                    text = if (isFavorite) "★" else "☆",
+                    style = MaterialTheme.typography.titleLarge
                 )
             }
         }

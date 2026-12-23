@@ -24,6 +24,7 @@ fun LaureateDetailScreen(
     state: NobelPrizeState,
     onBack: () -> Unit,
     onRetry: () -> Unit,
+    onToggleFavorite: (String) -> Unit,
     onShowOtherLaureates: (category: String, awardYear: String) -> Unit
 ) {
     val laureate = state.selectedLaureate
@@ -40,12 +41,23 @@ fun LaureateDetailScreen(
                             Text(stringResource(Res.string.back))
                         }
                     }
+                },
+                actions = {
+                    if (laureate != null) {
+                        val isFav = laureate.id in state.favoriteIds
+                        IconButton(onClick = { onToggleFavorite(laureate.id) }) {
+                            Text(
+                                text = if (isFav) "★" else "☆",
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                        }
+                    }
                 }
             )
         }
     ) { padding ->
         when {
-            state.isDetailLoading -> {
+            state.isDetailLoading && laureate == null -> {
                 Box(
                     modifier = Modifier.padding(padding).fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -54,7 +66,7 @@ fun LaureateDetailScreen(
                 }
             }
 
-            state.detailError != null -> {
+            state.detailError != null && laureate == null -> {
                 Box(
                     modifier = Modifier.padding(padding).fillMaxSize(),
                     contentAlignment = Alignment.Center

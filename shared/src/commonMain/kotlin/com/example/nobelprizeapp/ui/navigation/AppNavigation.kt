@@ -47,8 +47,14 @@ fun AppNavigation(
                     val state by viewModel.state.collectAsState()
                     LaureateDetailScreen(
                         state = state,
-                        onBack = { backStack.removeLastOrNull() },
+                        onBack = {
+                            viewModel.onIntent(NobelPrizeIntent.ClearSelection)
+                            backStack.removeLastOrNull()
+                        },
                         onRetry = { onIntent(NobelPrizeIntent.RetryDetail) },
+                        onToggleFavorite = { id ->
+                            onIntent(NobelPrizeIntent.ToggleFavorite(id))
+                        },
                         onShowOtherLaureates = { category, year ->
                             onIntent(
                                 NobelPrizeIntent.FilterByPrize(

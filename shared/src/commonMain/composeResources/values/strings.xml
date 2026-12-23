@@ -18,4 +18,5 @@
     <string name="theme_dark">🌙 Dark</string>
     <string name="retry">Retry</string>
     <string name="load_error">Failed to load data</string>
+    <string name="select_laureate_hint">Select a laureate</string>
 </resources>
