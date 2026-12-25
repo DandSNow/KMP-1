@@ -1,0 +1,29 @@
+package com.example.nobelprizeapp.ui.locale
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ProvidedValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.text.intl.Locale
+import kotlin.js.js
+
+actual object LocalAppLocale {
+    private val LocalAppLocale = staticCompositionLocalOf { Locale.current.toString() }
+
+    actual val current: String
+        @Composable get() = LocalAppLocale.current
+
+    @Composable
+    actual infix fun provides(value: String?): ProvidedValue<*> {
+        updateCustomLocale(value?.replace('_', '-'))
+        return LocalAppLocale provides Locale.current.toString()
+    }
+}
+
+private fun updateCustomLocale(value: String?) {
+    js("""
+        if (window.__customLocale !== value) {
+            window.__customLocale = value;
+            window.dispatchEvent(new Event("languagechange"));
+        }
+    """)
+}
