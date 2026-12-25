@@ -15,12 +15,20 @@ class LaureateApi(
 ) {
     suspend fun getLaureates(
         offset: Int,
-        limit: Int
+        limit: Int,
+        name: String? = null,
+        categoryCode: String? = null
     ): LaureatesResponseDto = try {
         withContext(Dispatchers.Default) {
             client.get("$NOBEL_API_BASE_URL/laureates") {
                 parameter("offset", offset)
                 parameter("limit", limit)
+                if (!name.isNullOrBlank()) {
+                    parameter("name", name.trim())
+                }
+                if (!categoryCode.isNullOrBlank()) {
+                    parameter("nobelPrizeCategory", categoryCode)
+                }
             }.body()
         }
     } catch (e: CancellationException) {

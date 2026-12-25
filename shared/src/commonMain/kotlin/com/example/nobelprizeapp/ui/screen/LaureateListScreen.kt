@@ -15,6 +15,8 @@ import androidx.compose.ui.unit.dp
 import com.example.nobelprizeapp.domain.model.Laureate
 import nobelprizeapp.shared.generated.resources.Res
 import nobelprizeapp.shared.generated.resources.clear_filter
+import nobelprizeapp.shared.generated.resources.favorites_empty
+import nobelprizeapp.shared.generated.resources.favorites_title
 import nobelprizeapp.shared.generated.resources.filter_active
 import nobelprizeapp.shared.generated.resources.laureates_list_title
 import nobelprizeapp.shared.generated.resources.load_error
@@ -39,91 +41,140 @@ fun LaureateListScreen(
                 .fillMaxSize()
                 .padding(horizontal = 16.dp)
         ) {
-            OutlinedTextField(
-                value = state.query,
-                onValueChange = { onIntent(NobelPrizeIntent.UpdateQuery(it)) },
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 12.dp),
-                label = { Text(stringResource(Res.string.search_hint)) },
-                singleLine = true
-            )
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = !state.showFavorites,
+                    onClick = { onIntent(NobelPrizeIntent.SelectSection(false)) },
+                    label = { Text(stringResource(Res.string.laureates_list_title)) }
+                )
+                FilterChip(
+                    selected = state.showFavorites,
+                    onClick = { onIntent(NobelPrizeIntent.SelectSection(true)) },
+                    label = { Text(stringResource(Res.string.favorites_title)) }
+                )
+            }
 
-            if (state.hasActiveFilter) {
-                Row(
+            if (!state.showFavorites) {
+                OutlinedTextField(
+                    value = state.query,
+                    onValueChange = { onIntent(NobelPrizeIntent.UpdateQuery(it)) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(
-                            Res.string.filter_active,
-                            state.prizeCategoryFilter.orEmpty(),
-                            state.prizeYearFilter.orEmpty()
-                        ),
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    TextButton(onClick = { onIntent(NobelPrizeIntent.ClearPrizeFilter) }) {
-                        Text(stringResource(Res.string.clear_filter))
+                    label = { Text(stringResource(Res.string.search_hint)) },
+                    singleLine = true
+                )
+
+                if (state.hasActiveFilter) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(
+                                Res.string.filter_active,
+                                state.prizeCategoryFilter.orEmpty(),
+                                state.prizeYearFilter.orEmpty()
+                            ),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        TextButton(onClick = { onIntent(NobelPrizeIntent.ClearPrizeFilter) }) {
+                            Text(stringResource(Res.string.clear_filter))
+                        }
                     }
                 }
             }
 
-            when {
-                state.isLoading && state.allLaureates.isEmpty() -> {
+            if (state.showFavorites) {
+                if (state.favorites.isEmpty()) {
                     Box(
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator()
+                        Text(stringResource(Res.string.favorites_empty))
                     }
-                }
-
-                state.errorMessage != null && state.allLaureates.isEmpty() -> {
-                    Box(
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = stringResource(Res.string.load_error),
-                                style = MaterialTheme.typography.bodyLarge
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Button(onClick = { onIntent(NobelPrizeIntent.Retry) }) {
-                                Text(stringResource(Res.string.retry))
-                            }
-                        }
-                    }
-                }
-
-                state.isNothingFound -> {
-                    Box(
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(stringResource(Res.string.nothing_found))
-                    }
-                }
-
-                else -> {
+                } else {
                     LazyColumn(
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         contentPadding = PaddingValues(vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(state.laureates, key = { it.id }) { laureate ->
+                        items(state.favorites, key = { it.id }) { laureate ->
                             LaureateCard(
                                 laureate = laureate,
-                                isFavorite = laureate.id in state.favoriteIds,
+                                isFavorite = true,
                                 isSelected = laureate.id == state.selectedLaureateId,
                                 onClick = { onIntent(NobelPrizeIntent.SelectLaureate(laureate.id)) },
                                 onToggleFavorite = {
-                                    onIntent(NobelPrizeIntent.ToggleFavorite(laureate.id))
+                                    onIntent(NobelPrizeIntent.ToggleFavorite(laureate))
                                 }
                             )
+                        }
+                    }
+                }
+            } else {
+                when {
+                    state.isLoading && state.allLaureates.isEmpty() -> {
+                        Box(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
+                        }
+                    }
+
+                    state.errorMessage != null && state.allLaureates.isEmpty() -> {
+                        Box(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = stringResource(Res.string.load_error),
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                Button(onClick = { onIntent(NobelPrizeIntent.Retry) }) {
+                                    Text(stringResource(Res.string.retry))
+                                }
+                            }
+                        }
+                    }
+
+                    state.isNothingFound -> {
+                        Box(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(stringResource(Res.string.nothing_found))
+                        }
+                    }
+
+                    else -> {
+                        LazyColumn(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            contentPadding = PaddingValues(vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            items(state.laureates, key = { it.id }) { laureate ->
+                                LaureateCard(
+                                    laureate = laureate,
+                                    isFavorite = laureate.id in state.favoriteIds,
+                                    isSelected = laureate.id == state.selectedLaureateId,
+                                    onClick = { onIntent(NobelPrizeIntent.SelectLaureate(laureate.id)) },
+                                    onToggleFavorite = {
+                                        onIntent(NobelPrizeIntent.ToggleFavorite(laureate))
+                                    }
+                                )
+                            }
                         }
                     }
                 }

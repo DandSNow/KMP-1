@@ -33,3 +33,15 @@ private fun localized(map: Map<String, String>?): String {
     if (map == null) return ""
     return map["en"] ?: map["ru"] ?: map.values.firstOrNull().orEmpty()
 }
+
+fun categoryToApiCode(category: String): String? {
+    return when (category.lowercase()) {
+        "physics" -> "phy"
+        "chemistry" -> "che"
+        "medicine" -> "med"
+        "literature" -> "lit"
+        "peace" -> "pea"
+        "economics" -> "eco"
+        else -> null
+    }
+}

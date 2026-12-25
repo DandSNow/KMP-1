@@ -42,7 +42,7 @@ fun App(
     }
 
     val repository = remember(httpClient, storage) {
-        NetworkNobelPrizeRepository(LaureateApi(httpClient), storage)
+        NetworkNobelPrizeRepository(LaureateApi(httpClient))
     }
     val viewModel = remember(repository, preferences) {
         NobelPrizeViewModel(repository, preferences)
@@ -118,8 +118,10 @@ fun App(
                                             onRetry = {
                                                 viewModel.onIntent(NobelPrizeIntent.RetryDetail)
                                             },
-                                            onToggleFavorite = { id ->
-                                                viewModel.onIntent(NobelPrizeIntent.ToggleFavorite(id))
+                                            onToggleFavorite = { laureate ->
+                                                viewModel.onIntent(
+                                                    NobelPrizeIntent.ToggleFavorite(laureate)
+                                                )
                                             },
                                             onShowOtherLaureates = { category, year ->
                                                 viewModel.onIntent(

@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">Nobel Prize</string>
     <string name="laureates_list_title">Laureates</string>
+    <string name="favorites_title">Favorites</string>
+    <string name="favorites_empty">No favorite laureates</string>
     <string name="back">Back</string>
     <string name="back_arrow">←</string>
     <string name="birth_date_label">Birth date</string>

@@ -52,8 +52,8 @@ fun AppNavigation(
                             backStack.removeLastOrNull()
                         },
                         onRetry = { onIntent(NobelPrizeIntent.RetryDetail) },
-                        onToggleFavorite = { id ->
-                            onIntent(NobelPrizeIntent.ToggleFavorite(id))
+                        onToggleFavorite = { laureate ->
+                            onIntent(NobelPrizeIntent.ToggleFavorite(laureate))
                         },
                         onShowOtherLaureates = { category, year ->
                             onIntent(

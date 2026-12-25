@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.nobelprizeapp.domain.model.Laureate
 import nobelprizeapp.shared.generated.resources.Res
 import nobelprizeapp.shared.generated.resources.back
 import nobelprizeapp.shared.generated.resources.back_arrow
@@ -24,7 +25,7 @@ fun LaureateDetailScreen(
     state: NobelPrizeState,
     onBack: () -> Unit,
     onRetry: () -> Unit,
-    onToggleFavorite: (String) -> Unit,
+    onToggleFavorite: (Laureate) -> Unit,
     onShowOtherLaureates: (category: String, awardYear: String) -> Unit
 ) {
     val laureate = state.selectedLaureate
@@ -45,7 +46,7 @@ fun LaureateDetailScreen(
                 actions = {
                     if (laureate != null) {
                         val isFav = laureate.id in state.favoriteIds
-                        IconButton(onClick = { onToggleFavorite(laureate.id) }) {
+                        IconButton(onClick = { onToggleFavorite(laureate) }) {
                             Text(
                                 text = if (isFav) "★" else "☆",
                                 style = MaterialTheme.typography.titleLarge

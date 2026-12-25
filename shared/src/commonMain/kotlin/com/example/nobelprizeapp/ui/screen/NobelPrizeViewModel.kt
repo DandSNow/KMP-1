@@ -20,7 +20,7 @@ class NobelPrizeViewModel(
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
-        NobelPrizeState(favoriteIds = preferences.favoriteIds)
+        NobelPrizeState(favorites = preferences.favorites)
     )
     val state: StateFlow<NobelPrizeState> = _state.asStateFlow()
 
@@ -57,10 +57,15 @@ class NobelPrizeViewModel(
 
     private fun loadLaureate(id: String) {
         detailJob?.cancel()
+
+        val favoriteFromStorage = _state.value.favorites.firstOrNull { it.id == id }
+        val cachedFromList = _state.value.allLaureates.firstOrNull { it.id == id }
+        val knownLaureate = cachedFromList ?: favoriteFromStorage
+
         _state.update {
             it.copy(
                 selectedLaureateId = id,
-                selectedLaureate = it.allLaureates.firstOrNull { l -> l.id == id },
+                selectedLaureate = knownLaureate,
                 isDetailLoading = true,
                 detailError = null
             )
@@ -69,21 +74,46 @@ class NobelPrizeViewModel(
         detailJob = viewModelScope.launch {
             try {
                 val laureate = repository.getLaureate(id)
+
+                if (_state.value.selectedLaureateId != id) return@launch
+
+                if (laureate == null && knownLaureate == null) {
+                    _state.update {
+                        it.copy(
+                            selectedLaureate = null,
+                            isDetailLoading = false,
+                            detailError = "Лауреат не найден"
+                        )
+                    }
+                    return@launch
+                }
+
                 _state.update {
                     it.copy(
-                        selectedLaureate = laureate,
+                        selectedLaureate = laureate ?: knownLaureate,
                         isDetailLoading = false,
-                        detailError = if (laureate == null) "Лауреат не найден" else null
+                        detailError = null
                     )
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update {
-                    it.copy(
-                        isDetailLoading = false,
-                        detailError = e.message ?: "Ошибка загрузки"
-                    )
+                if (_state.value.selectedLaureateId != id) return@launch
+                if (knownLaureate != null) {
+                    _state.update {
+                        it.copy(
+                            selectedLaureate = knownLaureate,
+                            isDetailLoading = false,
+                            detailError = null
+                        )
+                    }
+                } else {
+                    _state.update {
+                        it.copy(
+                            isDetailLoading = false,
+                            detailError = e.message ?: "Ошибка загрузки"
+                        )
+                    }
                 }
             }
         }
@@ -92,6 +122,18 @@ class NobelPrizeViewModel(
     private fun retryDetail() {
         val id = _state.value.selectedLaureateId ?: return
         loadLaureate(id)
+    }
+
+    private fun toggleFavorite(laureate: Laureate) {
+        val current = _state.value.favorites
+        val exists = current.any { it.id == laureate.id }
+        val updated = if (exists) {
+            current.filterNot { it.id == laureate.id }
+        } else {
+            current + laureate
+        }
+        preferences.favorites = updated
+        _state.update { it.copy(favorites = updated) }
     }
 
     fun onIntent(intent: NobelPrizeIntent) {
@@ -123,12 +165,10 @@ class NobelPrizeViewModel(
 
             NobelPrizeIntent.RetryDetail -> retryDetail()
 
-            is NobelPrizeIntent.ToggleFavorite -> {
-                val current = _state.value.favoriteIds
-                val updated = if (intent.id in current) current - intent.id else current + intent.id
-                preferences.favoriteIds = updated
-                _state.update { it.copy(favoriteIds = updated) }
-            }
+            is NobelPrizeIntent.ToggleFavorite -> toggleFavorite(intent.laureate)
+
+            is NobelPrizeIntent.SelectSection ->
+                _state.update { it.copy(showFavorites = intent.showFavorites) }
 
             NobelPrizeIntent.ClearSelection -> {
                 detailJob?.cancel()
@@ -158,8 +198,12 @@ data class NobelPrizeState(
     val selectedLaureate: Laureate? = null,
     val isDetailLoading: Boolean = false,
     val detailError: String? = null,
-    val favoriteIds: Set<String> = emptySet()
+    val favorites: List<Laureate> = emptyList(),
+    val showFavorites: Boolean = false
 ) {
+    val favoriteIds: Set<String>
+        get() = favorites.map { it.id }.toSet()
+
     val laureates: List<Laureate>
         get() = allLaureates.filter { laureate ->
             val q = query.trim()
@@ -199,6 +243,7 @@ sealed interface NobelPrizeIntent {
     data object ClearPrizeFilter : NobelPrizeIntent
     data object Retry : NobelPrizeIntent
     data object RetryDetail : NobelPrizeIntent
-    data class ToggleFavorite(val id: String) : NobelPrizeIntent
+    data class ToggleFavorite(val laureate: Laureate) : NobelPrizeIntent
+    data class SelectSection(val showFavorites: Boolean) : NobelPrizeIntent
     data object ClearSelection : NobelPrizeIntent
 }
