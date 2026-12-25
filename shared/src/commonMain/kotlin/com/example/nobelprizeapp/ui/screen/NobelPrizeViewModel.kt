@@ -18,24 +18,88 @@ class NobelPrizeViewModel(
     val state: StateFlow<NobelPrizeState> = _state.asStateFlow()
 
     init {
+        loadLaureates()
+    }
+
+    private fun loadLaureates() {
         viewModelScope.launch {
+            _state.update { it.copy(isLoading = true) }
             val laureates = repository.getLaureates()
-            _state.update { it.copy(laureates = laureates) }
+            _state.update { it.copy(allLaureates = laureates, isLoading = false) }
         }
     }
 
     fun onIntent(intent: NobelPrizeIntent) {
         when (intent) {
-            is NobelPrizeIntent.SelectLaureate -> { /* обрабатывается в App */ }
+            is NobelPrizeIntent.SelectLaureate -> Unit
+
+            is NobelPrizeIntent.UpdateQuery ->
+                _state.update { it.copy(query = intent.query) }
+
+            is NobelPrizeIntent.FilterByPrize ->
+                _state.update {
+                    it.copy(
+                        prizeCategoryFilter = intent.category,
+                        prizeYearFilter = intent.awardYear,
+                        excludedLaureateId = intent.excludeLaureateId
+                    )
+                }
+
+            NobelPrizeIntent.ClearPrizeFilter ->
+                _state.update {
+                    it.copy(
+                        prizeCategoryFilter = null,
+                        prizeYearFilter = null,
+                        excludedLaureateId = null
+                    )
+                }
         }
     }
 }
 
 data class NobelPrizeState(
-    val laureates: List<Laureate> = emptyList(),
+    val allLaureates: List<Laureate> = emptyList(),
+    val query: String = "",
+    val prizeCategoryFilter: String? = null,
+    val prizeYearFilter: String? = null,
+    val excludedLaureateId: String? = null,
     val isLoading: Boolean = false
-)
+) {
+    val laureates: List<Laureate>
+        get() = allLaureates.filter { laureate ->
+            val q = query.trim()
+
+            val matchesQuery = q.isEmpty() ||
+                    laureate.knownName.contains(q, ignoreCase = true) ||
+                    laureate.fullName.contains(q, ignoreCase = true)
+
+            val matchesPrize = (prizeCategoryFilter == null && prizeYearFilter == null) ||
+                    laureate.nobelPrizes.any { prize ->
+                        (prizeCategoryFilter == null ||
+                                prize.category.equals(prizeCategoryFilter, ignoreCase = true)) &&
+                                (prizeYearFilter == null || prize.awardYear == prizeYearFilter)
+                    }
+
+            val notExcluded = excludedLaureateId == null ||
+                    laureate.id != excludedLaureateId
+
+            matchesQuery && matchesPrize && notExcluded
+        }
+
+    val isNothingFound: Boolean
+        get() = !isLoading && laureates.isEmpty()
+
+    val hasActiveFilter: Boolean
+        get() = prizeCategoryFilter != null || prizeYearFilter != null
+}
 
 sealed interface NobelPrizeIntent {
     data class SelectLaureate(val id: String) : NobelPrizeIntent
+    data class UpdateQuery(val query: String) : NobelPrizeIntent
+    data class FilterByPrize(
+        val category: String,
+        val awardYear: String,
+        val excludeLaureateId: String? = null
+    ) : NobelPrizeIntent
+    data object ClearPrizeFilter : NobelPrizeIntent
 }

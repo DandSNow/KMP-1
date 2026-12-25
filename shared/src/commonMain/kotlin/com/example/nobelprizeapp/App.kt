@@ -20,18 +20,17 @@ import com.example.nobelprizeapp.ui.screen.NobelPrizeViewModel
 import com.example.nobelprizeapp.ui.theme.NobelPrizeTheme
 
 @Composable
-fun App() {
+fun App(
+    language: String = "ru",
+    onLanguageChange: (String) -> Unit = {}
+) {
     val repository = remember { MockNobelPrizeRepository() }
     val viewModel = remember { NobelPrizeViewModel(repository) }
-    val state by viewModel.state.collectAsState()
-
     val backStack = remember { mutableStateListOf<NavKey>(Route.LaureateList) }
     var isDarkTheme by remember { mutableStateOf(true) }
-    var language by remember { mutableStateOf("ru") }
 
-    // Оборачиваем всё приложение в наш провайдер локали
     ProvideAppLocale(language) {
-        key(language) { // Этот ключ заставит Compose пересоздать поддерево при смене языка
+        key(language) {
             NobelPrizeTheme(darkTheme = isDarkTheme) {
                 Column {
                     Row(
@@ -41,19 +40,24 @@ fun App() {
                         Button(onClick = { isDarkTheme = !isDarkTheme }) {
                             Text(if (isDarkTheme) "☀ Light" else "🌙 Dark")
                         }
-                        Button(onClick = { language = if (language == "ru") "en" else "ru" }) {
+                        Button(onClick = {
+                            onLanguageChange(if (language == "ru") "en" else "ru")
+                        }) {
                             Text(if (language == "ru") "EN" else "RU")
                         }
                     }
+
                     AppNavigation(
                         backStack = backStack,
                         repository = repository,
-                        state = state,
+                        viewModel = viewModel,
                         onIntent = { intent ->
+                            viewModel.onIntent(intent) // обязательно для поиска!
                             when (intent) {
                                 is NobelPrizeIntent.SelectLaureate -> {
                                     backStack.add(Route.LaureateDetail(intent.id))
                                 }
+                                else -> Unit
                             }
                         }
                     )
